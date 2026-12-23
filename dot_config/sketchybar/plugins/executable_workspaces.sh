@@ -2,8 +2,9 @@
 
 # Controller for all AeroSpace workspace items.
 #
-# 1. Updates every space.<id> item: icon = #<id>M or #<id>E and label = full app names in that
-#    workspace, highlight when focused, hidden when empty & unfocused.
+# 1. Updates every space.<id> item: icon = #<id> (plus M or E for main / external monitor, only while
+#    more than one monitor is connected) and label = one app icon (sketchybar-app-font) per app in
+#    that workspace, highlight when focused, hidden when empty & unfocused.
 # 2. Notch avoidance: measures the rendered width of each visible item,
 #    finds the first one that would collide with the notch and moves an
 #    invisible fixed-width spacer (notch_gap) in front of it. The spacer is
@@ -18,9 +19,37 @@ PREVIOUS_BG=0x40ffffff
 NOTCH_MONITOR="Built-in Retina Display"
 # ---------------------------------------------------------------------------
 
-FOCUSED="${FOCUSED_WORKSPACE:-$(aerospace list-workspaces --focused)}"
-WORKSPACE_INFO=$(aerospace list-workspaces --all --format '%{workspace}|%{monitor-is-main}')
+export PATH="/opt/homebrew/bin:$PATH"
+
+# App name / bundle id -> sketchybar-app-font glyph ("icon_result").
+PLUGIN_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$PLUGIN_DIR/icon_map.sh"        # upstream map by app name (sketchybar-app-font release)
+source "$PLUGIN_DIR/icon_map_local.sh"  # apps installed on this Mac, by bundle id
+# Work-related apps: a machine-local file that is not in the dotfiles repo (optional).
+if [ -r "$PLUGIN_DIR/icon_map_private.sh" ]; then
+  source "$PLUGIN_DIR/icon_map_private.sh"
+else
+  __icon_map_private_bundle() { icon_result=""; }
+  __icon_map_private_name() { icon_result=""; }
+fi
+app_icon() {  # $1 = bundle id, $2 = app name
+  __icon_map_private_bundle "$1"; [ -n "$icon_result" ] && return
+  __icon_map_private_name "$2"; [ -n "$icon_result" ] && return
+  __icon_map_local_bundle "$1"; [ -n "$icon_result" ] && return
+  __icon_map_local_name "$2"; [ -n "$icon_result" ] && return
+  __icon_map "$2"   # falls back to ":default:"
+}
+
+# Only two AeroSpace CLI calls per event: every CLI request (except `subscribe`) makes AeroSpace
+# run a layout pass, so the old per-workspace `list-windows` loop (12+ calls) is avoided.
+# Exit code 2 means AeroSpace is disabled (`aerospace enable off`): keep the last state as is.
+WORKSPACE_INFO=$(aerospace list-workspaces --all \
+  --format '%{workspace}|%{monitor-is-main}|%{workspace-is-focused}|%{monitor-name}' 2>/dev/null) || exit 0
+WINDOW_INFO=$(aerospace list-windows --all --format '%{workspace}|%{app-bundle-id}|%{app-name}' 2>/dev/null) || exit 0
+
+FOCUSED="${FOCUSED_WORKSPACE:-$(printf '%s\n' "$WORKSPACE_INFO" | awk -F '|' '$3 == "true" { print $1; exit }')}"
 WORKSPACES=$(printf '%s\n' "$WORKSPACE_INFO" | awk -F '|' '{ print $1 }')
+MONITOR_COUNT=$(printf '%s\n' "$WORKSPACE_INFO" | awk -F '|' '{ print $4 }' | sort -u | grep -c .)
 
 STATE_DIR="${TMPDIR:-/tmp}/sketchybar"
 PREVIOUS_STATE_FILE="$STATE_DIR/previous_workspace"
@@ -42,44 +71,20 @@ fi
 ##### Pass 1: update labels / visibility in a single batched call #####
 set_args=()
 for sid in $WORKSPACES; do
-  monitor_is_main=$(printf '%s\n' "$WORKSPACE_INFO" | awk -F '|' -v sid="$sid" '$1 == sid { print $2; exit }')
-  if [ "$monitor_is_main" = "true" ]; then monitor_suffix="M"; else monitor_suffix="E"; fi
-apps=$(aerospace list-windows --workspace "$sid" --format '%{app-name}' 2>/dev/null |
-     awk '
-       function initials_before_last(name, words, count, i, result) {
-         count = split(name, words, /[[:space:]]+/)
-         result = ""
-         for (i = 1; i < count; i++) result = result substr(words[i], 1, 1)
-         return result
-       }
+  monitor_suffix=""
+  if [ "$MONITOR_COUNT" -gt 1 ]; then
+    monitor_is_main=$(printf '%s\n' "$WORKSPACE_INFO" | awk -F '|' -v sid="$sid" '$1 == sid { print $2; exit }')
+    if [ "$monitor_is_main" = "true" ]; then monitor_suffix="M"; else monitor_suffix="E"; fi
+  fi
 
-       !seen_full[$0]++ {
-         names[++n] = $0
-         first[n] = $1
-         last[n] = $NF
-         first_count[$1]++
-       }
-
-       END {
-         for (i = 1; i <= n; i++) {
-           candidate[i] = first_count[first[i]] > 1 ? last[i] : first[i]
-           candidate_count[candidate[i]]++
-         }
-         for (i = 1; i <= n; i++) {
-           label[i] = candidate[i]
-           if (candidate_count[label[i]] > 1)
-             label[i] = initials_before_last(names[i]) "." last[i]
-           label_count[label[i]]++
-         }
-         for (i = 1; i <= n; i++) {
-           output = label[i]
-           if (label_count[output] > 1) output = output ++ordinal[output]
-           printf "%s%s", separator, output
-           separator = " | "
-         }
-       }' | tr '[:lower:]' '[:upper:]')
-
-  if [ -n "$apps" ]; then label=": $apps"; else label=""; fi
+  # One icon per app, in window order (apps sharing a glyph show it once).
+  apps=""
+  while IFS='|' read -r bundle_id app_name; do
+    [ -z "$bundle_id$app_name" ] && continue
+    app_icon "$bundle_id" "$app_name"
+    case " $apps " in *" $icon_result "*) ;; *) apps="${apps:+$apps }$icon_result" ;; esac
+  done < <(printf '%s\n' "$WINDOW_INFO" | awk -F '|' -v sid="$sid" '$1 == sid { sub(/^[^|]*[|]/, ""); print }')
+  label="$apps"
 
   highlight=off
   background_color="$FOCUSED_BG"
@@ -105,8 +110,7 @@ done
 sketchybar "${set_args[@]}"
 
 ##### Pass 2: measure rendered widths and place the notch spacer #####
-main_monitor=$(aerospace list-monitors --format '%{monitor-name}|%{monitor-is-main}' 2>/dev/null |
-  awk -F '|' '$2 == "true" { print $1; exit }')
+main_monitor=$(printf '%s\n' "$WORKSPACE_INFO" | awk -F '|' '$2 == "true" { print $4; exit }')
 if [ "$main_monitor" != "$NOTCH_MONITOR" ]; then
   sketchybar --set notch_gap drawing=off
   exit 0

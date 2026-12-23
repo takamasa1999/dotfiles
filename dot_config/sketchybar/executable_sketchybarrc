@@ -1,7 +1,11 @@
-# SketchyBar config: AeroSpace workspaces with app names.
+# SketchyBar config: AeroSpace workspaces with app icons (sketchybar-app-font).
 # Items flow on the left and, when they would reach the notch, an
 # invisible spacer (notch_gap) pads them past it so nothing is hidden
 # behind the MacBook notch. No clock / battery / volume etc.
+# The bar sits where the (auto-hidden) macOS menu bar is.
+
+# SketchyBar may be started by AeroSpace, whose PATH may lack Homebrew.
+export PATH="/opt/homebrew/bin:$PATH"
 
 PLUGIN_DIR="$CONFIG_DIR/plugins"
 
@@ -27,11 +31,13 @@ default=(
 )
 sketchybar --default "${default[@]}"
 
-##### AeroSpace Workspaces #####
-# Custom event triggered by aerospace's exec-on-workspace-change.
+##### AeroSpace Events #####
+# Triggered by aerospace.toml: exec-on-workspace-change, on-focused-monitor-changed, on-mode-changed.
 sketchybar --add event aerospace_workspace_change
 sketchybar --add event aerospace_monitor_change
+sketchybar --add event aerospace_mode_change
 
+##### AeroSpace Workspaces #####
 for sid in $(aerospace list-workspaces --all); do
   space=(
     icon="#$sid"
@@ -39,6 +45,8 @@ for sid in $(aerospace list-workspaces --all); do
     icon.padding_right=2
     label.padding_left=2
     label.padding_right=8
+    label.font="sketchybar-app-font:Regular:15.0"
+    label.y_offset=-1
     background.color=0x40ffffff
     background.corner_radius=6
     background.height=24
@@ -71,8 +79,25 @@ sketchybar --add item workspace_observer left \
                  script="$PLUGIN_DIR/workspaces.sh" \
            --subscribe workspace_observer aerospace_workspace_change \
                                           aerospace_monitor_change \
+                                          aerospace_mode_change \
                                           front_app_switched \
                                           space_windows_change
+
+##### Mode / Disabled Indicator #####
+# Hidden while AeroSpace is in the main mode. Shows "SERVICE" in the service mode
+# and "AEROSPACE OFF" after `aerospace enable off` (or when AeroSpace is not running).
+sketchybar --add item aerospace_mode right \
+           --set aerospace_mode \
+                 drawing=off \
+                 updates=on \
+                 icon.drawing=off \
+                 label.padding_left=8 \
+                 label.padding_right=8 \
+                 background.corner_radius=6 \
+                 background.height=24 \
+                 background.drawing=on \
+                 script="$PLUGIN_DIR/mode.sh" \
+           --subscribe aerospace_mode aerospace_mode_change
 
 ##### Initialize #####
 sketchybar --update
