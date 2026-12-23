@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>darkthemeuid</key>
+	<string>theme.custom.5A418A4B-01CE-4C6F-AD47-039AADE1FCB2</string>
 	<key>lightthemeuid</key>
-	<string>theme.bundled.osx</string>
+	<string>theme.custom.5A418A4B-01CE-4C6F-AD47-039AADE1FCB2</string>
 </dict>
 </plist>
