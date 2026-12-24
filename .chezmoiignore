@@ -1,5 +1,6 @@
 README.md
 assets/
+docs/
 
 # Machine-local, work-related SketchyBar icons (never published)
 .config/sketchybar/plugins/icon_map_private.sh
