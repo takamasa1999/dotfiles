@@ -6,19 +6,29 @@
 - AeroSpace はウィンドウの管理だけに使う。
 - AI の画面操作（Claude の computer use、Claude in Chrome）とぶつけない。
 
-2026-12-23 に macOS 27.2.1、AeroSpace 0.22.2-Beta、SketchyBar 2.24.1、Alfred 5.8.2 で確かめた。
+2026-12-23 に macOS 27.2.1、AeroSpace 0.22.2-Beta、SketchyBar 2.24.1、Alfred 5.8.2 で確かめた。2026-12-25 に AeroSpace を 0.23.0-Beta に上げ、ネイティブのタブの設定を足し、キーを ⌥ から ⌃⌥ に移した。
 
 ## キーの分担
 
 | 持ち主 | キー |
 |---|---|
 | macOS（触らない） | ⌘Space（Spotlight）、⌃Space・⌃⌥Space（入力ソース）、⌘⇧3・⌘⇧4・⌘⇧5（スクリーンショット）、⌃⌘Space（絵文字） |
-| AeroSpace | ⌥1〜0・⌥⇧1〜0（ワークスペース）、⌥h/j/k/l・⌥⇧h/j/k/l（フォーカス・移動）、⌥/・⌥,（レイアウト）、⌥-・⌥=（大きさ）、⌥f（AeroSpace の fullscreen）、⌥Tab・⌥⇧Tab（直前のワークスペース・隣のモニター）、⌥⇧;（service モード） |
+| AeroSpace | ⌃⌥1〜0・⌃⌥⇧1〜0（ワークスペース）、⌃⌥h/j/k/l・⌃⌥⇧h/j/k/l（フォーカス・移動）、⌃⌥/・⌃⌥,（レイアウト）、⌃⌥-・⌃⌥=（大きさ）、⌃⌥f（AeroSpace の fullscreen）、⌃⌥Tab・⌃⌥⇧Tab（直前のワークスペース・隣のモニター）、⌃⌥⇧;（service モード） |
 | Alfred | ⌥Space（検索）、⌥V（クリップボードの履歴） |
 
-- ⌥ の組み合わせは macOS の特殊文字の入力（¡ ™ など）と重なる。特殊文字は使わないので、AeroSpace と Alfred に渡した。
+- AeroSpace のキーを ⌃⌥ にしたのは、Secure Input の間（パスワード欄にいるときや、パスワード管理のアプリが入れたとき）も効くようにするため。macOS は Secure Input の間、⌃ も ⌘ も含まないショートカット（⌥ だけ、⌥⇧）を止める。2026-12-25 に、kitty の Secure Keyboard Entry をオンにした状態で ⌥ のキーが止まり、⌃⌥ のキーが効くことを確かめた。
+- ⌃ だけにしなかったのは、アプリの ⌃ のキー（nvim のペインの移動に使う ⌃h/j/k/l、vim の ⌃f、シェルの ⌃k・⌃l、ブラウザの ⌃Tab）を AeroSpace が取ってしまうため。
+- macOS の既定で ⌃⌥ を使うのは ⌃⌥Space（入力ソースの切り替え）だけで、割り当てていない。
+- Alfred の ⌥Space と ⌥V は、Secure Input の間は効かない。
 - service モードでは、r で並びを平らに戻し、t で選んだウィンドウを浮かせる（もう一度押すとタイルに戻る）。1回押すか Esc で抜ける。モードの間は SketchyBar に「SERVICE」が出る。
 - スクリーンショットは macOS の既定に任せ、AeroSpace には割り当てない。
+
+## ネイティブのタブ
+
+macOS は、Finder や Terminal のタブ1枚ずつをウィンドウとして WM に知らせる。AeroSpace の `experimental-native-tabs = true` で、タブのまとまりを1つのウィンドウとして並べる（0.22.0-Beta からの試験的な機能。変えたら AeroSpace の再起動が要る）。2026-12-25 に、Finder の2枚のタブが1つのウィンドウとして並ぶことを確かめた。
+
+- 既知の不具合：浮かせたウィンドウでタブを替えるとフォーカスが飛ぶ（[#2428](https://github.com/nikitabobko/AeroSpace/issues/2428)）、`subscribe` がタブの切り替えを新しいウィンドウとして知らせる（[#2429](https://github.com/nikitabobko/AeroSpace/issues/2429)）、`close` がタブだけを閉じる（[#2431](https://github.com/nikitabobko/AeroSpace/issues/2431)）。SketchyBar は `subscribe` を使っていないので、#2429 の影響は受けない。
+- この設定にすると、`--window-id` に渡す番号は AeroSpace 自身の番号になる（macOS のウィンドウ番号ではない）。
 
 ## ジェスチャー
 
@@ -29,7 +39,7 @@ AeroSpace は macOS の Space を1つだけ使い、隠れたワークスペー�
 | 上へスワイプ（Mission Control）、下へスワイプ（App Exposé） | 使える。選ぶと、そのウィンドウのワークスペースへ移る |
 | ⌘Tab、Dock のクリック | 使える。そのアプリのワークスペースへ移る |
 | 左右へスワイプ | 何も起きない（Space が1つのため） |
-| ネイティブのフルスクリーン | 使わない。代わりに ⌥f |
+| ネイティブのフルスクリーン | 使わない。代わりに ⌃⌥f |
 
 ## System Settings
 
@@ -47,7 +57,7 @@ AeroSpace は macOS の Space を1つだけ使い、隠れたワークスペー�
 
 macOS 27.3 に上げたら、AeroSpace を System & App Protection Override にも入れる（[#2403](https://github.com/nikitabobko/AeroSpace/discussions/2403)）。
 
-kitty は、メニューの Secure Keyboard Entry をオフのまま使う。オンにすると、kitty を前に出している間は AeroSpace のキーが効かない。kitty は ⌥ を Alt として送らない設定（`macos_option_as_alt` の既定）なので、AeroSpace と ⌥ を取り合わない。
+kitty のメニューの Secure Keyboard Entry は、オンでも AeroSpace の ⌃⌥ のキーが効く。
 
 設定が入ったかは、次の値で確かめられる。
 
@@ -91,13 +101,13 @@ Alfred の設定画面で、手で次を行う。
 
 ## AI に画面を操作させるとき
 
-AeroSpace を動かしたままでよい。気をつけるのは、AI に ⌥ の組み合わせを押させないことだけ。
+AeroSpace を動かしたままでよい。気をつけるのは、AI に AeroSpace の ⌃⌥ のキー（⌃⌥数字、⌃⌥h〜l など）を押させないことだけ。
 
 ```mermaid
 flowchart LR
   cic["Claude in Chrome"] -->|ページを直接扱う| ok1["隠れたワークスペースの Chrome でも動く"]
   cu["computer use"] -->|アプリを前に出す| ok2["AeroSpace がそのワークスペースへ移って見せる"]
-  key["AI が送る ⌥ のキー"] -->|AeroSpace が先に取る| ng["押させない"]
+  key["AI が送る ⌃⌥ のキー"] -->|AeroSpace が先に取る| ng["押させない"]
 ```
 
 2026-12-23 に試した結果は次のとおり。
@@ -112,7 +122,7 @@ flowchart LR
 設定では、次の2つを守る。
 
 - focus-follows-mouse は入れない。AI がカーソルを動かすたびにフォーカスが移るため。
-- ワークスペースやモニターが変わったときのカーソルの中央寄せは `monitor-lazy-center` にする。カーソルがフォーカスのあるモニターにあれば動かないので、内蔵ディスプレイだけのときは動かない。⌥数字で移ったときだけ、必ず中央へ寄せる。
+- ワークスペースやモニターが変わったときのカーソルの中央寄せは `monitor-lazy-center` にする。カーソルがフォーカスのあるモニターにあれば動かないので、内蔵ディスプレイだけのときは動かない。⌃⌥数字で移ったときだけ、必ず中央へ寄せる。
 
 どうしても止めたいときは、`aerospace enable off` で止め、`aerospace enable on` で戻す。AeroSpace は止めている間も並びを覚えていて、戻すと同じワークスペースと並びに戻る。止めている間は、SketchyBar に「AEROSPACE OFF」が出る。
 
