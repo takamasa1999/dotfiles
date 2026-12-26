@@ -14,12 +14,14 @@
 |---|---|
 | macOS（触らない） | ⌘Space（Spotlight）、⌃Space・⌃⌥Space（入力ソース）、⌘⇧3・⌘⇧4・⌘⇧5（スクリーンショット）、⌃⌘Space（絵文字） |
 | AeroSpace | ⌃⌥1〜0・⌃⌥⇧1〜0（ワークスペース）、⌃⌥h/j/k/l・⌃⌥⇧h/j/k/l（フォーカス・移動）、⌃⌥/・⌃⌥,（レイアウト）、⌃⌥-・⌃⌥=（大きさ）、⌃⌥f（AeroSpace の fullscreen）、⌃⌥Tab・⌃⌥⇧Tab（直前のワークスペース・隣のモニター）、⌃⌥⇧;（service モード） |
-| Alfred | ⌥Space（検索）、⌥V（クリップボードの履歴） |
+| Alfred | ⌘⌥Space（検索）、⌘⌥V（クリップボードの履歴） |
 
 - AeroSpace のキーを ⌃⌥ にしたのは、Secure Input の間（パスワード欄にいるときや、パスワード管理のアプリが入れたとき）も効くようにするため。macOS は Secure Input の間、⌃ も ⌘ も含まないショートカット（⌥ だけ、⌥⇧）を止める。2026-12-25 に、kitty の Secure Keyboard Entry をオンにした状態で ⌥ のキーが止まり、⌃⌥ のキーが効くことを確かめた。
 - ⌃ だけにしなかったのは、アプリの ⌃ のキー（nvim のペインの移動に使う ⌃h/j/k/l、vim の ⌃f、シェルの ⌃k・⌃l、ブラウザの ⌃Tab）を AeroSpace が取ってしまうため。
 - macOS の既定で ⌃⌥ を使うのは ⌃⌥Space（入力ソースの切り替え）だけで、割り当てていない。
-- Alfred の ⌥Space と ⌥V は、Secure Input の間は効かない。
+- Alfred のキーは、同じ理由で ⌥ から ⌘⌥ に移した（2026-12-25）。Secure Input の間に効くかは、まだ確かめていない。
+- ⌘⌥Space は macOS の「Finder の検索ウィンドウを表示」の既定のキーなので、そちらを切る（下の System Settings）。
+- Finder の ⌘⌥V（コピーした項目をここに移動）は、Alfred が先に取る。
 - service モードでは、r で並びを平らに戻し、t で選んだウィンドウを浮かせる（もう一度押すとタイルに戻る）。1回押すか Esc で抜ける。モードの間は SketchyBar に「SERVICE」が出る。
 - スクリーンショットは macOS の既定に任せ、AeroSpace には割り当てない。
 
@@ -53,6 +55,7 @@ AeroSpace は macOS の Space を1つだけ使い、隠れたワークスペー�
 | Desktop & Dock → Group windows by application | オン | Mission Control で、隅に寄せたウィンドウが小さく固まるのを和らげる（[ガイドの注意](https://nikitabobko.github.io/AeroSpace/guide#a-note-on-mission-control)） |
 | Menu Bar → Automatically hide and show the menu bar | Always | SketchyBar をメニューバーの場所に重ねる |
 | Displays → Arrange | どのモニターも、右下か左下の角をほかのモニターに接しないようにする | AeroSpace が隠すウィンドウをその角に寄せる |
+| Keyboard → Keyboard Shortcuts → Spotlight → Show Finder search window | オフ | Alfred の ⌘⌥Space とぶつかる |
 | Privacy & Security → Accessibility | AeroSpace と Alfred 5 を許可する | 動くのに要る |
 
 macOS 27.3 に上げたら、AeroSpace を System & App Protection Override にも入れる（[#2403](https://github.com/nikitabobko/AeroSpace/discussions/2403)）。
@@ -77,7 +80,7 @@ defaults read NSGlobalDomain _HIHideMenuBar                             # 1：�
 
 Alfred 5 を使う（`brew install --cask alfred@5`）。リポジトリには次の設定が入っている。
 
-- キー：⌥Space で検索、⌥V でクリップボードの履歴。
+- キー：⌘⌥Space で検索、⌘⌥V でクリップボードの履歴。
 - テーマ「macOS Wide」：窓の幅を 900 にして、クリップボードの画像のプレビューを大きくした。
 - ワークフローは gd だけ。通貨・単位の換算は Spotlight に任せ、絵文字は macOS の ⌃⌘Space に任せる。
 
